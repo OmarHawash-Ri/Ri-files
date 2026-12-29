@@ -12,7 +12,7 @@
 
 </div>
 
-- **19 MB** single binary · **0.05 s** first frame (**0.10 s** ready window) · **~0%** idle CPU
+- **25 MB** single binary · **0.05 s** first frame (**0.10 s** ready window) · **~0%** idle CPU
 - **Never freezes:** listing 100K+ files, thumbnails, folder sizes, copy/move/delete, and search all run off the UI thread
 
 <p align="center"><img src="docs/screenshots/01-startup-glass.webp" width="840" alt="Ri Files — Aurora liquid glass over custom wallpaper with folder colors and emblems"></p>
@@ -36,7 +36,7 @@ files on a RAM disk (`tmpfs`), so on a real drive the drive sets the limit.
 | Move 20,000 files to the trash | **0.15 s** |
 | Find 1 file among 500,000 / 1,000,000 (no index) | **0.07 s / 0.07 s** |
 | Search a whole drive, 2.6 million items, already in the disk cache | **0.3 s** |
-| Program size / memory, small folder / 100,000 files | **19 MB / 51 MB / 78 MB** |
+| Program size / memory, small folder / 100,000 files | **25 MB / 51 MB / 78 MB** |
 
 **Website:** https://omarhawash-ri.github.io/Ri-files/ (speed numbers, screenshots, how it was tested and downloads).
 
