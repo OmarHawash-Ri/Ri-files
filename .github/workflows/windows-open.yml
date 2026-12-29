@@ -1,0 +1,33 @@
+name: Windows open check
+# Installs the released setup .exe on a clean Windows runner, opens Ri Files and takes a screenshot.
+on: { workflow_dispatch: {} }
+jobs:
+  open:
+    runs-on: windows-latest
+    steps:
+      - name: Download and install the released setup
+        shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release download -R ${{ github.repository }} -p "*-setup.exe" -D dl
+          Start-Process (Get-Item dl/*-setup.exe).FullName -ArgumentList '/S' -Wait
+      - name: Open it
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path demo/Documents, demo/Photos | Out-Null
+          Set-Content demo/notes.txt "hello"
+          $p = Start-Process "$env:LOCALAPPDATA\Programs\Ri Files\ri-files.exe" -ArgumentList "`"$PWD\demo`"" -PassThru -RedirectStandardError err.txt -RedirectStandardOutput out.txt
+          Start-Sleep 20
+          $p.Refresh()
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($img).CopyFromScreen(0, 0, 0, 0, $img.Size)
+          $img.Save("$PWD\screen.png")
+          Get-Content out.txt, err.txt
+          if ($p.HasExited) { Write-Error "Ri Files closed by itself, exit code $($p.ExitCode)"; exit 1 }
+          Write-Output "running, window title: '$($p.MainWindowTitle)', handle: $($p.MainWindowHandle)"
+          Stop-Process -Id $p.Id
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: windows-screen, path: "screen.png" }
