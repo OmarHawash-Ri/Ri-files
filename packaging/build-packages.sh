@@ -4,6 +4,8 @@
 # Builds distributable Linux packages from a release binary:  packaging/build-packages.sh [path/to/ri-files]
 #   dist/packages/ri-files-<ver>-linux-<arch>.tar.gz   portable (works on any distro new enough for the binary's glibc)
 #   dist/packages/ri-files_<ver>_<debarch>.deb          Debian, Ubuntu, Mint, Pop!_OS, …
+#   dist/packages/ri-files-<ver>-1.<arch>.rpm           Fedora, openSUSE, RHEL, AlmaLinux, … (needs rpmbuild)
+#   dist/packages/ri-files-<ver>-1-<arch>.pkg.tar.zst   Arch, CachyOS, Manjaro, …
 # The binary only runs on systems with at least the glibc it was linked against: build on an old base (the CI uses Ubuntu 22.04)
 # to cover older distros, or run ./install.sh, which builds from source with cargo on any distro.
 set -euo pipefail
@@ -52,6 +54,35 @@ Description: Fast, lightweight, native file manager
  Run "ri-files", or install.sh from the tarball to also register the D-Bus "Show in folder" service.
 CTL
 fakeroot dpkg-deb --build --root-owner-group "$D" "$OUT/ri-files_${VER}_${DEBARCH}.deb" >/dev/null
+# --- .rpm: the same files as the .deb. Libraries are asked for by file name, which Fedora and openSUSE both understand.
+if command -v rpmbuild >/dev/null; then
+  R="$PWD/$OUT/stage/rpm"; mkdir -p "$R"
+  cp -r "$D" "$R/files"; rm -rf "$R/files/DEBIAN"
+  {
+    printf 'Name: ri-files\nVersion: %s\nRelease: 1\nSummary: Fast, lightweight, native file manager\n' "$VER"
+    printf 'License: LicenseRef-Ri-Files\nURL: https://github.com/OmarHawash-Ri/Ri-files\nAutoReqProv: no\n'
+    printf 'Requires: glibc >= %s\n' "${GLIBC:-2.31}"
+    for so in libxkbcommon.so.0 libxkbcommon-x11.so.0 libwayland-client.so.0 libwayland-egl.so.1 libEGL.so.1 libGL.so.1 libX11.so.6 libXcursor.so.1 libXi.so.6; do printf 'Requires: %s()(64bit)\n' "$so"; done
+    printf '%%description\nFast, lightweight, native file manager written in Rust. Made by Ri (Omar).\n'
+    printf '%%install\ncp -a %s/files/. %%{buildroot}/\n' "$R"
+    printf '%%files\n/usr/bin/ri-files\n/usr/share/applications/ri-files.desktop\n/usr/share/doc/ri-files\n/usr/share/icons/hicolor/*/apps/ri-files.*\n'
+  } > "$R/ri-files.spec"
+  rpmbuild -bb --quiet --define "_topdir $R/top" --define "_build_id_links none" --define "__os_install_post %{nil}" "$R/ri-files.spec"
+  cp "$R"/top/RPMS/*/*.rpm "$OUT/"
+else
+  echo "rpmbuild not found: no .rpm"
+fi
+
+# --- Arch package
+A="$OUT/stage/arch"
+cp -r "$D" "$A"; rm -rf "$A/DEBIAN"
+{
+  printf 'pkgname = ri-files\npkgbase = ri-files\npkgver = %s-1\npkgdesc = Fast, lightweight, native file manager\n' "$VER"
+  printf 'url = https://github.com/OmarHawash-Ri/Ri-files\nbuilddate = %s\npackager = Ri\n' "$(date +%s)"
+  printf 'size = %s\narch = %s\nlicense = LicenseRef-Ri-Files\n' "$(du -sb "$A" | cut -f1)" "$ARCH"
+  for dep in glibc libxkbcommon libxkbcommon-x11 wayland libglvnd libx11 libxcursor libxi; do printf 'depend = %s\n' "$dep"; done
+} > "$A/.PKGINFO"
+tar -C "$A" --zstd --owner=0 --group=0 --numeric-owner -cf "$OUT/ri-files-$VER-1-$ARCH.pkg.tar.zst" .PKGINFO usr
 rm -rf "$OUT/stage"
 ( cd "$OUT" && sha256sum * > SHA256SUMS )
 echo "built (needs glibc >= ${GLIBC:-?}):"; ls -la "$OUT" | tail -n +2
