@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-Ri-Files
 // Ri Files, made by Ri (Omar) - https://github.com/OmarHawash-Ri - Copyright (c) 2026. See LICENSE: free to use and build on with credit; copying parts into other projects or AI training is not allowed. [ri-files:OmarHawash-Ri:7f3a91c2]
-//! Windows launching. UNTESTED: written against `windows-sys`/std, never compiled or run (no Windows toolchain on the dev machine).
-//! Open uses ShellExecute (the file's registered handler). There is no per-type application list or default-app editing yet,
-//! and the files clipboard is not bridged to the system clipboard.
+//! Windows launching.
+//! Open uses ShellExecute (the file's registered handler); choosing another app uses the Windows "Open with" window.
 use super::App;
 use crate::sys::{wide_path, wide_str};
 use std::{
@@ -10,7 +9,7 @@ use std::{
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
-use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
+use windows_sys::Win32::UI::{Shell::{ShellExecuteW, SHOpenWithDialog, OAIF_ALLOW_REGISTRATION, OAIF_EXEC, OPENASINFO}, WindowsAndMessaging::SW_SHOWNORMAL};
 
 const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -28,21 +27,12 @@ pub fn open_default(p: &Path) -> Result<(), String> {
     if (r as isize) > 32 { Ok(()) } else { Err(format!("could not open {} (ShellExecute code {})", p.display(), r as isize)) }
 }
 
-/// No MIME database on Windows: a few common types by extension, else a generic type.
-pub fn mime_of(p: &Path) -> String {
-    let ext = p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-    match ext.as_str() {
-        "png" => "image/png", "jpg" | "jpeg" => "image/jpeg", "gif" => "image/gif", "webp" => "image/webp", "bmp" => "image/bmp", "svg" => "image/svg+xml",
-        "txt" | "log" => "text/plain", "md" => "text/markdown", "html" | "htm" => "text/html", "json" => "application/json", "pdf" => "application/pdf",
-        "zip" => "application/zip", "mp3" => "audio/mpeg", "mp4" => "video/mp4", "mkv" => "video/x-matroska",
-        _ => "application/octet-stream",
-    }.into()
-}
+pub fn mime_of(p: &Path) -> String { super::mime_by_ext(p) }
 
 pub fn default_id(_mime: &str) -> Option<String> { None }
 pub fn apps_for(_mime: &str) -> Vec<App> { Vec::new() }
 pub fn all_apps() -> Vec<App> { Vec::new() }
-pub fn set_default(_app: &App, _mime: &str) -> Result<(), String> { Err("Changing default apps is not supported on Windows yet; use Settings > Apps > Default apps".into()) }
+pub fn set_default(_app: &App, _mime: &str) -> Result<(), String> { Err("Windows only lets you change default apps from its own “Open with” window or Settings".into()) }
 
 /// `app.file` is the program to run.
 pub fn open_with(app: &App, paths: &[PathBuf]) -> Result<(), String> {
@@ -73,5 +63,11 @@ pub fn open_terminal(dir: &Path, preferred: &str) -> Result<(), String> {
     detached(&mut c).map_err(|e| e.to_string())
 }
 
-pub fn clipboard_set_files(_paths: &[PathBuf]) {}
-pub fn clipboard_get_files() -> Vec<PathBuf> { Vec::new() }
+/// Windows' own "Open with" window, which can also make the choice permanent.
+pub fn open_with_dialog(p: &Path) {
+    let file = wide_path(p);
+    std::thread::spawn(move || {
+        let info = OPENASINFO { pcszFile: file.as_ptr(), pcszClass: std::ptr::null(), oaifInFlags: OAIF_ALLOW_REGISTRATION | OAIF_EXEC };
+        unsafe { SHOpenWithDialog(std::ptr::null_mut(), &info) };
+    });
+}

@@ -4,7 +4,7 @@
 
 # Ri Files
 
-![Release](https://img.shields.io/badge/release-v0.7.2-e8476a) ![License](https://img.shields.io/badge/license-Ri%20Files%201.0-8b7bff) ![Linux, Windows and macOS](https://img.shields.io/badge/runs%20on-Linux%20%7C%20Windows%20%7C%20macOS-34c98a)
+![Release](https://img.shields.io/badge/release-v0.8.0-e8476a) ![License](https://img.shields.io/badge/license-Ri%20Files%201.0-8b7bff) ![Linux, Windows and macOS](https://img.shields.io/badge/runs%20on-Linux%20%7C%20Windows%20%7C%20macOS-34c98a)
 
 <a href="https://www.paypal.com/ncp/payment/BR8EPXA9AKQYU"><img src="docs/images/support.svg" height="50" alt="Buy me a coffee (PayPal)"></a>&nbsp;&nbsp;<a href="https://www.instagram.com/ri.projects"><img src="docs/images/instagram-ri.svg" height="50" alt="Instagram @ri.projects"></a>
 
@@ -75,10 +75,9 @@ Optional: `7z` (7z/rar/iso archives), `ffmpeg` (video thumbnails), `pdftoppm` (P
 (`sudo apt install ./ri-files_<version>_amd64.deb`) for x86_64 and ARM64, built on Ubuntu 22.04 so they run on most current distros.
 Windows (experimental) gets a setup `.exe` and a zip. Mac (experimental) gets a `.dmg` for Apple Silicon and Intel; it is not signed with an Apple developer ID, so the first time open it with *System Settings → Privacy & Security → Open Anyway*. Build the Linux packages yourself with `packaging/build-packages.sh`. On any other distro (Fedora, Arch, openSUSE, NixOS…) use the tarball or `./install.sh` (builds from source).
 
-**Platforms:** Linux (Wayland and X11) is built and tested. **Windows and macOS are experimental:** they build on GitHub, but have not been
-tried on a real PC or Mac, so expect them to be rough. On GitHub's virtual Mac, version 0.7.1 opened; on GitHub's Windows machine, which has no
-graphics driver, the app closed because it needs OpenGL 2.0. Missing on Windows for now: restoring from the Recycle Bin, drag-out to other apps,
-"Open with" lists, mount/eject and network/cloud mounts.
+**Platforms:** Linux (Wayland and X11) is built and tested. **Windows and macOS are experimental:** GitHub builds them and tests opening,
+deleting and undoing, drives, 7z and fonts there, but the app has not yet been tried by hand on a real PC or Mac. Not on Windows and macOS:
+"Show in folder" from other apps, phone sharing and SFTP. Windows needs a graphics driver with OpenGL 2.0.
 
 ## Features
 

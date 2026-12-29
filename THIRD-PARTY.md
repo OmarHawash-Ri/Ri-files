@@ -33,3 +33,12 @@ https://github.com/gelenmedya/rustyfiles (MIT).
 ## IBM Plex Sans (bundled font)
 
 SIL Open Font License 1.1, see `assets/fonts/IBM-Plex-LICENSE.txt`.
+
+## Rust libraries for archives, previews and each system
+
+Used unmodified from crates.io; each one's licence text ships with its source there.
+
+- MIT OR Apache-2.0: arboard, bzip2, drag, hayro (with its hayro-* parts and built-in standard PDF fonts, whose own notices are in that crate), md-5, sha2, skrifa
+- Apache-2.0: sevenz-rust2, lzma-rust2
+- MIT: ruzstd, trash, objc2, objc2-foundation
+- bzip2-1.0.6: libbz2-rs-sys

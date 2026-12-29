@@ -78,6 +78,19 @@ mod tests {
     }
 }
 
+/// The lines a second launch sends to the running window.
+#[cfg(any(windows, target_os = "macos"))]
+fn parse_lines(text: &str) -> Vec<Req> {
+    let (mut folders, mut items) = (vec![], vec![]);
+    for l in text.lines() {
+        match l.split_once('\t') { Some(("F", p)) => folders.push(PathBuf::from(p)), Some(("I", p)) => items.push(PathBuf::from(p)), _ => {} }
+    }
+    let mut v = vec![];
+    if !folders.is_empty() { v.push(Req::Folders(folders)); }
+    if !items.is_empty() { v.push(Req::Items(items)); }
+    v
+}
+
 #[cfg(all(unix, not(target_os = "macos")))]
 #[path = "fmservice_unix.rs"]
 mod imp;

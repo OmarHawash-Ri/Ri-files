@@ -49,10 +49,31 @@ pub fn cloud_dir(remote: &str) -> PathBuf {
     dirs::data_dir().unwrap_or_else(|| PathBuf::from(".")).join("ri-files").join("cloud").join(remote.trim_end_matches(':'))
 }
 
+/// Cloud folders that their own apps keep in step (iCloud, OneDrive, Dropbox, Google Drive): plain folders, so they just work.
+#[cfg(any(windows, target_os = "macos"))]
+pub fn synced_folders() -> Vec<Drive> {
+    let Some(home) = dirs::home_dir() else { return Vec::new() };
+    let mut found: Vec<(String, PathBuf)> = ["OneDrive", "Dropbox", "Google Drive", "iCloudDrive"].iter().map(|n| (n.to_string(), home.join(n))).collect();
+    if cfg!(target_os = "macos") {
+        found.push(("iCloud Drive".into(), home.join("Library/Mobile Documents/com~apple~CloudDocs")));
+        for e in std::fs::read_dir(home.join("Library/CloudStorage")).into_iter().flatten().flatten() {
+            let n = e.file_name().to_string_lossy().into_owned();
+            found.push((n.split_once('-').map_or(n.clone(), |(a, _)| a.to_string()), e.path()));
+        }
+    }
+    found.into_iter().filter(|(_, p)| p.is_dir()).map(|(label, p)| {
+        let (free, total) = crate::sys::free_space(&p).unwrap_or((0, 0));
+        Drive { label, dev: String::new(), mount: Some(p), size: total, used: total.saturating_sub(free), removable: false }
+    }).collect()
+}
+
 pub fn full_scan() -> Scan { Scan { drives: scan(), devices: devices(), remotes: rclone_remotes(), events: vec![] } }
 
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "macos")))]
 #[path = "drives_unix.rs"]
+mod imp;
+#[cfg(target_os = "macos")]
+#[path = "drives_mac.rs"]
 mod imp;
 #[cfg(windows)]
 #[path = "drives_win.rs"]

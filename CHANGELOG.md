@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+Windows and Mac fill in much of what only Linux had. Built and tested on GitHub's machines; still to be tried by hand.
+- Mac: files open; Delete uses the real Trash with undo; drives, eject and cloud folders; Terminal; one window.
+- Windows: undo and restore from the Recycle Bin; eject; connect to shared folders; Windows' "Open with"; cloud folders.
+- Windows and Mac: copy, paste and drag files to and from Explorer and Finder; Chinese, Japanese and Korean names.
+- Everywhere: 7z, .tar.xz, .tar.zst and .tar.bz2 open without extra tools, as do PDF previews and checksums.
+
 ## 0.7.2
 - Linux: .rpm (Fedora, openSUSE) and Arch packages.
 - A welcome on first start: hello in your system's language, your name and what you do, a suggested look, then a

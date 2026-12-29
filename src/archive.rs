@@ -39,7 +39,11 @@ fn civil_to_epoch(y: i64, m: i64, d: i64, hh: i64, mm: i64, ss: i64) -> i64 { cr
 
 fn is_tar(p: &Path) -> bool {
     let n = p.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
-    n.ends_with(".tar") || n.ends_with(".tar.gz") || n.ends_with(".tgz")
+    [".tar", ".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar.zst", ".tar.bz2", ".tbz2"].iter().any(|e| n.ends_with(e))
+}
+fn is_7z(p: &Path) -> bool { p.extension().is_some_and(|e| e.eq_ignore_ascii_case("7z")) }
+fn open_7z(p: &Path) -> Result<sevenz_rust2::ArchiveReader<File>, String> {
+    sevenz_rust2::ArchiveReader::open(p, sevenz_rust2::Password::empty()).map_err(|e| format!("cannot read archive: {e}"))
 }
 fn is_zip(p: &Path) -> bool {
     let e = p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
@@ -48,7 +52,11 @@ fn is_zip(p: &Path) -> bool {
 fn tar_reader(p: &Path) -> io::Result<Box<dyn Read>> {
     let f = BufReader::new(File::open(p)?);
     let n = p.to_string_lossy().to_lowercase();
-    Ok(if n.ends_with(".gz") || n.ends_with(".tgz") { Box::new(flate2::read::GzDecoder::new(f)) } else { Box::new(f) })
+    Ok(if n.ends_with(".gz") || n.ends_with(".tgz") { Box::new(flate2::read::GzDecoder::new(f)) }
+    else if n.ends_with(".xz") || n.ends_with(".txz") { Box::new(lzma_rust2::XzReader::new(f, true)) }
+    else if n.ends_with(".zst") { Box::new(ruzstd::decoding::StreamingDecoder::new(f).map_err(|e| io::Error::other(e.to_string()))?) }
+    else if n.ends_with(".bz2") || n.ends_with(".tbz2") { Box::new(bzip2::read::MultiBzDecoder::new(f)) }
+    else { Box::new(f) })
 }
 
 fn read_all(arch: &Path) -> Result<Vec<Raw>, String> {
@@ -66,6 +74,11 @@ fn read_all(arch: &Path) -> Result<Vec<Raw>, String> {
             let p = e.path().map(|p| p.to_string_lossy().trim_start_matches("./").trim_end_matches('/').to_string()).unwrap_or_default();
             if p.is_empty() { continue; }
             out.push(Raw { path: p, size: e.header().size().unwrap_or(0), mtime: e.header().mtime().unwrap_or(0) as i64, dir: e.header().entry_type().is_dir() });
+        }
+    } else if is_7z(arch) {
+        for f in &open_7z(arch)?.archive().files {
+            let mt = if f.has_last_modified_date { std::time::SystemTime::from(f.last_modified_date).duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64) } else { 0 };
+            out.push(Raw { path: f.name().replace('\\', "/").trim_end_matches('/').to_string(), size: f.size, mtime: mt, dir: f.is_directory() });
         }
     } else {
         let o = Command::new("7z").args(["l", "-slt", "-ba"]).arg(arch).output().map_err(|_| "7z is needed to open this archive".to_string())?;
@@ -170,6 +183,19 @@ fn unpack(arch: &Path, inners: &[String], dest: &Path) -> Result<(), String> {
             let dir = e.header().entry_type().is_dir();
             if let Some(rel) = want(&name) { if dir || e.header().entry_type().is_file() { write(&rel, dir, &mut e)?; } }
         }
+    } else if is_7z(arch) {
+        let mut failed = None;
+        open_7z(arch)?.for_each_entries(|entry, rd| {
+            let name = entry.name().replace('\\', "/");
+            let result = match want(name.trim_end_matches('/')) {
+                Some(rel) => write(&rel, entry.is_directory(), rd),
+                // the data of a solid block has to be read past even when it is not wanted
+                None => io::copy(rd, &mut io::sink()).map(|_| ()).map_err(|e| e.to_string()),
+            };
+            if let Err(e) = result { failed = Some(e); return Ok(false); }
+            Ok(true)
+        }).map_err(|e| format!("extraction failed: {e}"))?;
+        if let Some(e) = failed { return Err(e); }
     } else {
         let tmp = dest.join(".ri-extract-tmp");
         let mut c = Command::new("7z");
@@ -230,11 +256,17 @@ pub fn compress(paths: &[PathBuf], out: &Path, fmt: Format) -> Result<(), String
             t.into_inner().and_then(|g| g.finish()).map_err(|e| e.to_string())?;
         }
         Format::SevenZ => {
-            let mut c = Command::new("7z");
-            c.arg("a").arg(out);
-            for p in paths { c.arg(p); }
-            let o = c.output().map_err(|_| "7z is not installed".to_string())?;
-            if !o.status.success() { return Err("7z failed".into()); }
+            let mut z = sevenz_rust2::ArchiveWriter::create(out).map_err(|e| e.to_string())?;
+            for p in paths {
+                let base = p.parent().ok_or("bad path")?;
+                walk(p, &mut vec![], &mut |p, dir| {
+                    let rel = p.strip_prefix(base).unwrap_or(p).to_string_lossy().replace('\\', "/");
+                    let entry = sevenz_rust2::ArchiveEntry::from_path(p, rel);
+                    let data = if dir { None } else { Some(File::open(p).map_err(|e| format!("{}: {e}", p.display()))?) };
+                    z.push_archive_entry(entry, data).map(|_| ()).map_err(|e| format!("{}: {e}", p.display()))
+                })?;
+            }
+            z.finish().map_err(|e| e.to_string())?;
         }
     }
     Ok(())

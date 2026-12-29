@@ -25,7 +25,10 @@ mod glass;
 mod icons;
 mod jobs;
 mod keymap;
+#[cfg(test)]
+mod ports_tests;
 mod model;
+mod pdf;
 mod search;
 mod sys;
 mod selftest;
@@ -55,6 +58,11 @@ fn main() -> eframe::Result {
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     unsafe { libc::mallopt(libc::M_ARENA_MAX, 4); }
     START.get_or_init(std::time::Instant::now);
+    let raw: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    if raw.first().is_some_and(|a| a == "--pdf-pages") {
+        if let [_, file, dir] = raw.as_slice() && let Some(n) = pdf::render(std::path::Path::new(file), std::path::Path::new(dir)) { println!("{n}"); }
+        return Ok(());
+    }
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a == "--daemon") { fmservice::daemon(); return Ok(()); }
     let new_window = args.iter().any(|a| a == "--new-window");

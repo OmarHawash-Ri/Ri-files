@@ -725,7 +725,7 @@ fn sidebar(app: &mut App, ui: &mut Ui) {
                     let (dev, mount, removable) = (d.dev.clone(), d.mount.clone(), d.removable);
                     r.context_menu(|ui| {
                         views::flat_menu(ui);
-                        if let Some(m) = &mount { if views::item(ui, "Open in new tab", "") { cmds.push(Cmd::OpenNewTab(m.clone())); } if views::item(ui, "Unmount", "") { cmds.push(Cmd::Unmount(dev.clone())); } } else if views::item(ui, "Mount", "") { cmds.push(Cmd::Mount(dev.clone())); }
+                        if let Some(m) = &mount { if views::item(ui, "Open in new tab", "") { cmds.push(Cmd::OpenNewTab(m.clone())); } if cfg!(unix) && !dev.is_empty() && m != Path::new("/") && views::item(ui, "Unmount", "") { cmds.push(Cmd::Unmount(dev.clone())); } } else if views::item(ui, "Mount", "") { cmds.push(Cmd::Mount(dev.clone())); }
                         if removable && views::item(ui, "Eject", "") { cmds.push(Cmd::Eject(dev.clone())); }
                     });
                 }

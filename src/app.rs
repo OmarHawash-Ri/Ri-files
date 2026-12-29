@@ -47,6 +47,7 @@ fn spawn_preview(path: PathBuf, pdf: bool, notify: Notify) -> std::sync::mpsc::R
             let dir = std::env::temp_dir().join(format!("ri-files-pv-{}-{:x}", std::process::id(), { use std::hash::{Hash, Hasher}; let mut h = std::collections::hash_map::DefaultHasher::new(); path.hash(&mut h); h.finish() }));
             let _ = std::fs::create_dir_all(&dir);
             let _ = std::process::Command::new("pdftoppm").args(["-f", "1", "-l", "8", "-scale-to-x", "640", "-scale-to-y", "-1", "-png"]).arg(&path).arg(dir.join("p")).stdin(std::process::Stdio::null()).output();
+            if std::fs::read_dir(&dir).is_ok_and(|mut r| r.next().is_none()) { total = crate::pdf::render_apart(&path, &dir).or(total); }
             let mut files: Vec<_> = std::fs::read_dir(&dir).map(|r| r.flatten().map(|e| e.path()).collect()).unwrap_or_default();
             files.sort();
             for f in files { if let Ok(i) = image::open(&f) { let i = i.to_rgba8(); out.push(egui::ColorImage::from_rgba_unmultiplied([i.width() as usize, i.height() as usize], i.as_raw())); } }
@@ -604,6 +605,9 @@ impl App {
                 else { let (dirs, files): (Vec<_>, Vec<_>) = sel.iter().map(|e| (e.path.clone(), e.is_dir)).partition(|(_, d)| *d); for (p, _) in dirs { self.exec(Cmd::OpenNewTab(p)); } let fs: Vec<PathBuf> = files.into_iter().map(|(p, _)| p).collect(); for f in fs { self.open_path(f); } }
             }
             Cmd::OpenWith(app, paths) => { if let Err(e) = apps::open_with(&app, &paths) { self.toast(&e, true); } }
+            #[cfg(windows)]
+            Cmd::OpenWithPicker(paths) => { if let Some(p) = paths.first() { apps::open_with_dialog(p); } }
+            #[cfg(not(windows))]
             Cmd::OpenWithPicker(paths) => { self.dialog = Some(Dialog::AppPicker { paths, query: String::new(), apps: apps::all_apps(), sel: None, always: false }); }
             Cmd::SetDefaultApp(app, path) => {
                 let name = app.name.clone();
@@ -1028,7 +1032,26 @@ impl App {
 /// Loads a system font only when file names contain glyphs the built-in fonts lack (CJK, Arabic, Thai …).
 /// A system font that covers `c`. egui cannot choose a weight inside a variable font, so fonts whose *default* instance is Thin/Light/Black
 /// (Noto Sans Hebrew is one) are skipped in favour of a regular-weight sans; falls back to whatever fontconfig matches.
-fn pick_system_font(c: char) -> Option<(String, u32)> {
+#[cfg(any(windows, target_os = "macos"))]
+pub(crate) fn pick_system_font(c: char) -> Option<(String, u32)> {
+    #[cfg(windows)]
+    const FILES: &[&str] = &["msyh.ttc", "YuGothM.ttc", "meiryo.ttc", "malgun.ttf", "msjh.ttc", "simsun.ttc", "Nirmala.ttc", "Nirmala.ttf", "seguisym.ttf", "segoeui.ttf"];
+    #[cfg(target_os = "macos")]
+    const FILES: &[&str] = &["Hiragino Sans GB.ttc", "ヒラギノ角ゴシック W4.ttc", "AppleSDGothicNeo.ttc", "PingFang.ttc", "STHeiti Medium.ttc", "Supplemental/Arial Unicode.ttf", "Apple Symbols.ttf"];
+    #[cfg(windows)]
+    let dir = PathBuf::from(std::env::var_os("WINDIR").unwrap_or_else(|| "C:\\Windows".into())).join("Fonts");
+    #[cfg(target_os = "macos")]
+    let dir = PathBuf::from("/System/Library/Fonts");
+    let covers = |p: &PathBuf| -> Option<u32> {
+        use skrifa::MetadataProvider;
+        let bytes = std::fs::read(p).ok()?;
+        (0..16).map_while(|i| skrifa::FontRef::from_index(&bytes, i).ok().map(|f| (i, f))).find(|(i, f)| f.charmap().map(c).is_some() && crate::theme::font_ok(&bytes, *i)).map(|(i, _)| i)
+    };
+    FILES.iter().map(|f| dir.join(f)).find_map(|p| covers(&p).map(|i| (p.to_string_lossy().into_owned(), i)))
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+pub(crate) fn pick_system_font(c: char) -> Option<(String, u32)> {
     use std::process::Command;
     const PREFS: &[&str] = &["IBM Plex Sans", "Noto Sans", "DejaVu Sans", "Liberation Sans", "FreeSans", "Arimo", "Open Sans", "Roboto", "Cantarell"];
     const BAD_DEFAULT: &[&str] = &["thin", "light", "hairline", "black", "heavy", "ultra"];

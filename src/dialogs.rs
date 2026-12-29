@@ -141,22 +141,25 @@ fn backdrop(ctx: &Context, alpha: u8) -> bool {
 }
 
 /// A borderless dialog card: heading, no title-bar line, soft shadow.
-/// (SHA-256, MD5) of a file through the system tools: `sha256sum`/`md5sum`, or `certutil -hashfile` on Windows.
-fn checksums(p: &std::path::Path) -> (String, String) {
-    #[cfg(unix)]
-    {
-        let run = |c: &str| std::process::Command::new(c).arg(p).output().ok().map(|o| String::from_utf8_lossy(&o.stdout).split_whitespace().next().unwrap_or("").to_string()).unwrap_or_default();
-        (run("sha256sum"), run("md5sum"))
+/// (SHA-256, MD5) of a file, read once.
+pub(crate) fn checksums(p: &std::path::Path) -> (String, String) {
+    use sha2::Digest;
+    use std::io::Read;
+    let Ok(mut f) = std::fs::File::open(p) else { return Default::default() };
+    let (mut sha, mut md) = (sha2::Sha256::new(), md5::Md5::new());
+    let mut buf = vec![0u8; 1 << 20];
+    loop {
+        match f.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => { sha.update(&buf[..n]); md.update(&buf[..n]); }
+            Err(_) => return Default::default(),
+        }
     }
-    #[cfg(windows)]
-    {
-        // certutil prints a header line, the hash (sometimes space separated), then a status line
-        let run = |alg: &str| std::process::Command::new("certutil").arg("-hashfile").arg(p).arg(alg).output().ok()
-            .and_then(|o| String::from_utf8_lossy(&o.stdout).lines().nth(1).map(|l| l.split_whitespace().collect::<String>())).unwrap_or_default();
-        (run("SHA256"), run("MD5"))
-    }
+    let hex = |b: &[u8]| b.iter().map(|x| format!("{x:02x}")).collect::<String>();
+    (hex(&sha.finalize()), hex(&md.finalize()))
 }
 
+/// A borderless dialog card: heading, no title-bar line, soft shadow.
 fn dlg(ctx: &Context, pal: crate::theme::Pal, title: &str, w: f32, body: impl FnOnce(&mut Ui)) {
     let mut fr = egui::Frame::window(&ctx.global_style()).inner_margin(egui::Margin::same(20)).corner_radius(14);
     if pal.glass { fr = fr.fill(Color32::TRANSPARENT); }

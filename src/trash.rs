@@ -22,8 +22,11 @@ pub fn percent_decode(s: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "macos")))]
 #[path = "trash_unix.rs"]
+mod imp;
+#[cfg(target_os = "macos")]
+#[path = "trash_mac.rs"]
 mod imp;
 #[cfg(windows)]
 #[path = "trash_win.rs"]
