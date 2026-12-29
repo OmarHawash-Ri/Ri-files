@@ -57,6 +57,8 @@ files on a RAM disk (`tmpfs`), so on a real drive the drive sets the limit.
 
 ## Install
 
+**Download:** [latest release](https://github.com/OmarHawash-Ri/Ri-files/releases/latest) with Linux packages, a Windows setup `.exe` and a Mac `.dmg`.
+
 ```bash
 git clone https://github.com/OmarHawash-Ri/ri-files.git && cd ri-files
 ./install.sh            # builds (if needed) and installs to ~/.local, no root needed
@@ -74,7 +76,8 @@ Optional: `7z` (7z/rar/iso archives), `ffmpeg` (video thumbnails), `pdftoppm` (P
 Windows (experimental) gets a setup `.exe` and a zip. Mac (experimental) gets a `.dmg` for Apple Silicon and Intel; it is not signed with an Apple developer ID, so the first time open it with *System Settings → Privacy & Security → Open Anyway*. Build the Linux packages yourself with `packaging/build-packages.sh`. On any other distro (Fedora, Arch, openSUSE, NixOS…) use the tarball or `./install.sh` (builds from source).
 
 **Platforms:** Linux (Wayland and X11) is built and tested. **Windows and macOS are experimental:** they build on GitHub, but have not been
-tested on real machines yet, so expect them to be rough. Missing on Windows for now: restoring from the Recycle Bin, drag-out to other apps,
+tried on a real PC or Mac, so expect them to be rough. On GitHub's virtual Mac, version 0.7.1 opened; on GitHub's Windows machine, which has no
+graphics driver, the app closed because it needs OpenGL 2.0. Missing on Windows for now: restoring from the Recycle Bin, drag-out to other apps,
 "Open with" lists, mount/eject and network/cloud mounts.
 
 ## Features
