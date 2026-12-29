@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.7.2
+- Linux: .rpm (Fedora, openSUSE) and Arch packages.
 - A welcome on first start: hello in your system's language, your name and what you do, a suggested look, then a
   five-stop tour. Skip is on every screen. People who already use Ri Files do not see it; Settings can show it again.
 - Settings has "Check for updates".

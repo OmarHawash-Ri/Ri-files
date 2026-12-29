@@ -57,7 +57,7 @@ files on a RAM disk (`tmpfs`), so on a real drive the drive sets the limit.
 
 ## Install
 
-**Download:** [latest release](https://github.com/OmarHawash-Ri/Ri-files/releases/latest) with Linux packages, a Windows setup `.exe` and a Mac `.dmg`.
+**Download:** [latest release](https://github.com/OmarHawash-Ri/Ri-files/releases/latest) with Linux packages (`.deb`, `.rpm`, Arch `.pkg.tar.zst`, tarball), a Windows setup `.exe` and a Mac `.dmg`.
 
 ```bash
 git clone https://github.com/OmarHawash-Ri/ri-files.git && cd ri-files
