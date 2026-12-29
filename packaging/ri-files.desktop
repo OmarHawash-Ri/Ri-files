@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Ri Files
+GenericName=File Manager
+Comment=A fast, lightweight file manager
+Exec=ri-files %U
+Icon=ri-files
+Terminal=false
+Categories=System;FileTools;FileManager;
+MimeType=inode/directory;
+StartupWMClass=ri-files
+Keywords=files;folders;explorer;browse;
+Actions=new-window;
+
+[Desktop Action new-window]
+Name=New Window
+Exec=ri-files --new-window

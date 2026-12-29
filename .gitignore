@@ -1,0 +1,11 @@
+target
+dist
+*.log
+.directory
+.env
+.env.*
+*.pem
+*.key
+*.swp
+.idea/
+.vscode/

@@ -1,0 +1,55 @@
+[package]
+name = "ri-files"
+version = "0.7.1"
+edition = "2024"
+description = "A fast, lightweight, native file manager written in Rust with egui (Linux; Windows experimental)"
+license-file = "LICENSE"
+readme = "README.md"
+keywords = ["file-manager", "egui", "linux", "wayland"]
+categories = ["filesystem", "gui"]
+
+[dependencies]
+dirs = "7.0.0"
+eframe = { version = "0.38.0", default-features = false, features = ["glow", "wayland", "x11", "default_fonts", "clipboard"] }
+flate2 = "1.1.11"
+harfrust = "0.15"
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
+notify = "9.0.0"
+raw-window-handle = "0.6"
+regex = "1.13.2"
+resvg = { version = "0.51.0", default-features = false }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+tar = "0.4.46"
+unicode-bidi = "0.3.18"
+zip = "9.9.0"
+
+# Linux / Unix only: libc, the Wayland drag-out client and the D-Bus FileManager1 service.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2.191"
+
+# Linux and BSD only: dragging files out on Wayland, and "show in folder" over D-Bus.
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+wayland-backend = { version = "0.3.17", features = ["client_system"] }
+wayland-client = "0.31.15"
+zbus = "5"
+
+# Windows only: drives, Recycle Bin, ShellExecute, local time, single-instance named pipe.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_IO",
+    "Win32_System_Pipes", "Win32_System_Time", "Win32_System_WindowsProgramming", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[profile.dev.package."*"]
+opt-level = 2

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ri Files: a fast, native file manager for Linux</title>
+<meta name="description" content="Ri Files opens 100,000 files in 0.08 s. A 19 MB native file manager written in Rust. Free to use. Windows and macOS builds are experimental.">
+<meta property="og:title" content="Ri Files: fast, light, native">
+<meta property="og:description" content="Opens 100,000 files in 0.08 s. One 19 MB program. Free.">
+<meta property="og:image" content="https://omarhawash-ri.github.io/Ri-files/og.jpg">
+<meta name="theme-color" content="#0b0d12">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+@font-face{font-family:Plex;src:url(fonts/IBMPlexSans-Medium.ttf);font-weight:400 500;font-display:swap}
+@font-face{font-family:Plex;src:url(fonts/IBMPlexSans-SemiBold.ttf);font-weight:600 800;font-display:swap}
+:root{--bg:#0b0d12;--panel:#141821;--line:#262b37;--ink:#f3f4f7;--dim:#a9afbd;--orange:#ff8a2a;--green:#3fd4a0;--violet:#8b7bff;--pink:#f0529c}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.6 Plex,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:absolute;inset:0 0 auto;height:1100px;z-index:-1;background:radial-gradient(700px 520px at 12% 8%,#1e8f6a40,transparent 70%),radial-gradient(760px 600px at 88% 18%,#6a4cff38,transparent 70%),radial-gradient(600px 420px at 50% 55%,#ff8a2a1c,transparent 70%)}
+a{color:inherit}
+img,video{max-width:100%;display:block}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+.wrap{width:min(1120px,100% - 36px);margin-inline:auto}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;z-index:9;background:var(--panel);padding:8px 14px}
+nav{position:sticky;top:0;z-index:5;background:#0b0d12d9;backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:24px;height:62px}
+nav a{text-decoration:none;color:var(--dim);font-size:15px}
+nav a:hover{color:var(--ink)}
+nav .brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:600;font-size:18px;margin-right:auto}
+.hero{text-align:center;padding:70px 0 0}
+.hero .icon{width:168px;margin:0 auto 18px;filter:drop-shadow(0 22px 44px #0009)}
+h1{font-size:clamp(38px,7vw,78px);line-height:1.04;letter-spacing:-.03em;font-weight:800;text-wrap:balance}
+h1 em{font-style:normal;color:var(--orange)}
+.lead{max-width:58ch;margin:20px auto 0;color:var(--dim);font-size:clamp(17px,2.2vw,20px)}
+.cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:30px}
+.btn{display:inline-block;padding:13px 24px;border-radius:12px;text-decoration:none;font-weight:600;border:1px solid var(--line);background:var(--panel)}
+.btn:hover{border-color:var(--orange)}
+.btn.main{background:var(--orange);border-color:var(--orange);color:#160b02}
+.note{font-size:14px;color:var(--dim);margin-top:14px}
+.stage{perspective:1600px;margin-top:54px}
+.stage img{border-radius:16px;border:1px solid var(--line);box-shadow:0 40px 90px #000a;transform:rotateX(var(--tilt,9deg));transform-origin:50% 0;width:100%;height:auto}
+section{padding:104px 0 0}
+h2{font-size:clamp(28px,4.4vw,44px);line-height:1.12;letter-spacing:-.02em;text-wrap:balance}
+h3{font-size:19px}
+.sub{color:var(--dim);max-width:62ch;margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:36px;border-block:1px solid var(--line)}
+.stats div{padding:28px 8px}
+.stats b{display:block;font-size:clamp(34px,5vw,58px);line-height:1;color:var(--orange);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stats span{color:var(--dim);font-size:15px}
+.scroll{overflow-x:auto;margin-top:36px}
+table{width:100%;border-collapse:collapse;min-width:520px}
+th,td{text-align:left;padding:13px 4px;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-weight:500;font-size:14px}
+td:last-child,th:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td:last-child{font-weight:600;color:var(--green)}
+video{width:100%;margin-top:32px;border-radius:16px;border:1px solid var(--line);background:#000;aspect-ratio:16/9}
+.row{display:grid;grid-template-columns:5fr 8fr;gap:40px;align-items:center;margin-top:64px}
+.row.flip{grid-template-columns:8fr 5fr}.row.flip .txt{order:2}
+.row p{color:var(--dim);margin-top:10px}
+.shot{padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel);cursor:zoom-in;display:block;width:100%}
+.shot img{width:100%;height:auto;transition:transform .5s}
+.shot:hover img{transform:scale(1.025)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:56px}
+.grid figcaption{font-size:15px;color:var(--dim);margin-top:9px}
+.grid figcaption b{color:var(--ink)}
+dialog{margin:auto;border:0;background:transparent;padding:0;max-width:96vw;cursor:zoom-out}
+dialog::backdrop{background:#000d}
+dialog img{max-height:92vh;border-radius:12px}
+.tests{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:34px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px}
+.card p,.card li{color:var(--dim);font-size:15.5px}
+.card h3{margin-bottom:8px}
+.card ul{padding-left:18px}
+.tag{display:inline-block;font-size:12.5px;padding:2px 10px;border-radius:99px;margin-bottom:12px;border:1px solid}
+.ok{color:var(--green)}.exp{color:var(--orange)}
+.dl{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:34px}
+.dl .card{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.dl .btn{width:100%;text-align:center;font-size:15px}
+.dl .btn:not(.main){background:transparent}
+pre{margin-top:22px;background:#07080b;border:1px solid var(--line);border-radius:12px;padding:18px;overflow-x:auto;font:14px/1.8 ui-monospace,monospace;color:#d8dce6}
+footer{margin-top:110px;border-top:1px solid var(--line);padding:40px 0 60px;color:var(--dim);font-size:14.5px}
+footer p{margin-top:8px}
+@media(max-width:860px){
+ .stats{grid-template-columns:1fr 1fr}.row,.row.flip{grid-template-columns:1fr;gap:18px}.row.flip .txt{order:0}
+ .grid,.dl{grid-template-columns:1fr 1fr}.tests{grid-template-columns:1fr}
+ nav .wrap a:not(.brand):not(.keep){display:none}
+}
+@media(max-width:560px){.grid,.dl{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.stage img{transform:none}.shot img{transition:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav aria-label="Main"><div class="wrap">
+  <a class="brand" href="#main"><img src="logo.webp" alt="" width="34" height="34">Ri Files</a>
+  <a href="#speed">Speed</a><a href="#tour">Tour</a><a href="#tested">Testing</a>
+  <a class="keep" href="#download">Download</a>
+  <a class="keep" href="https://github.com/OmarHawash-Ri/Ri-files">GitHub</a>
+</div></nav>
+
+<main id="main">
+<header class="hero wrap">
+  <img class="icon" src="logo.webp" alt="Ri Files icon: a folder splashed with rainbow paint" width="168" height="168">
+  <h1>Your files, <em>before you blink.</em></h1>
+  <p class="lead">Ri Files is a native file manager written in Rust. One 19 MB program with no web engine inside, built so big folders never freeze the window.</p>
+  <div class="cta">
+    <a class="btn main" href="#download">Download 0.7.1</a>
+    <a class="btn" href="#video">Watch it run</a>
+  </div>
+  <p class="note">Free to use · Linux · Windows and macOS are experimental</p>
+  <div class="stage"><img id="heroShot" src="screenshots/01-startup-glass.webp" width="1280" height="780" alt="Ri Files showing a home folder with a sidebar folder tree and coloured folders"></div>
+</header>
+
+<section id="speed" class="wrap">
+  <h2>Measured, not promised</h2>
+  <p class="sub">Timed in the running app on one laptop. The method is written under the table, so you know what each number means.</p>
+  <div class="stats">
+    <div><b>0.08 s</b><span>to open 100,000 files</span></div>
+    <div><b>0.38 s</b><span>to permanently delete 100,000 files</span></div>
+    <div><b>0.07 s</b><span>to find 1 file among 1,000,000</span></div>
+    <div><b>19 MB</b><span>the whole program</span></div>
+  </div>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">Task</th><th scope="col">Time or size</th></tr></thead>
+    <tbody>
+      <tr><td>First frame / window ready (files already cached)</td><td>0.05 s / 0.10 s</td></tr>
+      <tr><td>100,000 files: names on screen / with sizes and dates</td><td>0.07 s / 0.08 s</td></tr>
+      <tr><td>Permanently delete 20,000 / 100,000 files</td><td>0.08 s / 0.38 s</td></tr>
+      <tr><td>Copy 20,034 files (198 MB)</td><td>0.40 s</td></tr>
+      <tr><td>Move 20,000 files on the same drive</td><td>0.18 s</td></tr>
+      <tr><td>Move 20,000 files to the trash</td><td>0.15 s</td></tr>
+      <tr><td>Find 1 file among 500,000 / 1,000,000, no index</td><td>0.07 s / 0.07 s</td></tr>
+      <tr><td>Search a whole drive of 2.6 million items, warm disk cache</td><td>0.3 s</td></tr>
+      <tr><td>Memory: small folder / 100,000 files</td><td>51 MB / 78 MB</td></tr>
+      <tr><td>Processor use while idle, default look</td><td>about 0%</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Intel Core i7-1165G7 laptop, plugged in, screen recording off, median of 3 runs. The runs were repeated many times with the same results. File operations used empty or small files on a RAM disk, so on a real drive the drive sets the limit.</p>
+</section>
+
+<section id="video" class="wrap">
+  <h2>60 seconds of the real app</h2>
+  <p class="sub">Recorded from Ri Files itself, on demo files. A disk image stands in for the USB stick.</p>
+  <video controls preload="none" poster="screenshots/10-100k-files.webp"><source src="video/ri-files.mp4" type="video/mp4"></video>
+</section>
+
+<section id="tour" class="wrap">
+  <h2>What it does</h2>
+
+  <div class="row">
+    <div class="txt"><h3>Up to four panes, and a Drawer</h3><p>Work in one to four panes. Park files from different folders in the Drawer, then copy or move them all at once.</p></div>
+    <button class="shot"><img loading="lazy" src="screenshots/05-multipane-drawer.webp" width="1280" height="780" alt="Three panes with the Drawer holding three files"></button>
+  </div>
+  <div class="row flip">
+    <div class="txt"><h3>Arabic and Hebrew names read right</h3><p>Right-to-left names are shaped, ordered and editable in place. Japanese, Korean, Thai, Hindi, Greek and Cyrillic sit beside them.</p></div>
+    <button class="shot"><img loading="lazy" src="screenshots/03-rtl-multilingual.webp" width="1280" height="780" alt="File names in many scripts"></button>
+  </div>
+  <div class="row">
+    <div class="txt"><h3>Photos, grouped by month</h3><p>Uncropped pictures on a timeline, with a jump pill for month and year on the right edge.</p></div>
+    <button class="shot"><img loading="lazy" src="screenshots/06-photos-timeline.webp" width="1280" height="780" alt="Photo timeline grouped by month"></button>
+  </div>
+  <div class="row flip">
+    <div class="txt"><h3>Look inside without opening</h3><p>Preview Word, Excel, PowerPoint, PDF, images and text. Press Space for Quick Look. Archives open like folders.</p></div>
+    <button class="shot"><img loading="lazy" src="screenshots/quicklook-slides.webp" width="1280" height="780" alt="Quick Look showing presentation slides"></button>
+  </div>
+
+  <div class="grid">
+    <figure><button class="shot"><img loading="lazy" src="screenshots/02-light-glass-preview.webp" width="1280" height="780" alt="Light theme with file type badges"></button><figcaption><b>Light theme</b> with file badges</figcaption></figure>
+    <figure><button class="shot"><img loading="lazy" src="screenshots/09-theme-settings.webp" width="1280" height="780" alt="Theme settings"></button><figcaption><b>Make it yours:</b> colours, wallpaper, liquid glass</figcaption></figure>
+    <figure><button class="shot"><img loading="lazy" src="screenshots/12-command-palette.webp" width="1280" height="780" alt="Command palette listing layout commands"></button><figcaption><b>Ctrl+K</b> finds any action</figcaption></figure>
+    <figure><button class="shot"><img loading="lazy" src="screenshots/07-free-up-space.webp" width="1280" height="780" alt="Free Up Space dialog"></button><figcaption><b>Free Up Space:</b> safe caches and heaviest items</figcaption></figure>
+    <figure><button class="shot"><img loading="lazy" src="screenshots/13-properties-format.webp" width="1280" height="780" alt="Properties dialog with permissions"></button><figcaption><b>Properties:</b> checksums and permissions</figcaption></figure>
+    <figure><button class="shot"><img loading="lazy" src="screenshots/14-4panes-grid.webp" width="1280" height="780" alt="Four panes in a two by two grid"></button><figcaption><b>2×2 workspace</b></figcaption></figure>
+  </div>
+  <p class="sub">Also: tabs, undo and redo, batch rename, copy with pause and verify, coloured folders, drive mounting and ejecting, SFTP, SMB and cloud drives, and “Show in folder” from other programs.</p>
+</section>
+
+<section id="tested" class="wrap">
+  <h2>Where and how it was tested</h2>
+  <p class="sub">Ri Files is developed and timed on an Intel i7-1165G7 laptop with 16 GB of memory, running Ubuntu 26.10 with KDE Plasma on Wayland. No graphics card is needed: apps on it draw on the processor's built-in Intel Iris Xe graphics by default.</p>
+  <div class="tests">
+    <div class="card"><span class="tag ok">Tested</span><h3>64 engine tests</h3><p>Copy, move, delete, undo, trash, archives, batch rename, search and listing 100,000 files. Several exist because they once caught a way to lose a file.</p></div>
+    <div class="card"><span class="tag ok">Tested</span><h3>46-step self-test of the real app</h3><p>The running program is driven like a user would use it, in a scratch folder, and the files on disk are checked after each step. All 46 pass.</p></div>
+    <div class="card"><span class="tag ok">Built and tested on GitHub</span><h3>Linux, x86_64 and ARM64</h3><p>Every release runs the engine tests on Ubuntu 22.04 and builds the packages there, so they need glibc 2.35 or newer.</p></div>
+    <div class="card"><span class="tag exp">Experimental</span><h3>Windows and macOS</h3><p>Both build on GitHub. The Windows setup is also installed there automatically to check it works. Neither app has been tried by a person on a real machine yet.</p></div>
+  </div>
+</section>
+
+<section id="download" class="wrap">
+  <h2>Download 0.7.1</h2>
+  <p class="sub">Checksums are in <a href="https://github.com/OmarHawash-Ri/Ri-files/releases/download/v0.7.1/SHA256SUMS">SHA256SUMS</a>.</p>
+  <div class="dl">
+    <div class="card"><h3>Debian, Ubuntu</h3><p>.deb package</p>
+      <a class="btn main" data-f="ri-files_0.7.1_amd64.deb">64-bit PC, 6.8 MB</a><a class="btn" data-f="ri-files_0.7.1_arm64.deb">ARM64, 6.2 MB</a></div>
+    <div class="card"><h3>Any other Linux</h3><p>Unpack, then run ./install.sh</p>
+      <a class="btn" data-f="ri-files-0.7.1-linux-x86_64.tar.gz">64-bit PC, 8.9 MB</a><a class="btn" data-f="ri-files-0.7.1-linux-aarch64.tar.gz">ARM64, 8.3 MB</a></div>
+    <div class="card"><h3>Windows</h3><p>Experimental. Some features are missing.</p>
+      <a class="btn" data-f="Ri-Files-0.7.1-setup.exe">Setup .exe, 4.9 MB</a><a class="btn" data-f="ri-files-0.7.1-windows-x86_64.zip">Zip, 6.8 MB</a></div>
+  </div>
+  <p class="sub">Or build it yourself (needs Rust):</p>
+<pre>git clone https://github.com/OmarHawash-Ri/Ri-files.git
+cd Ri-files
+./install.sh</pre>
+</section>
+</main>
+
+<footer><div class="wrap">
+  <p><a href="https://www.paypal.com/ncp/payment/BR8EPXA9AKQYU">Buy me a coffee</a> · <a href="https://www.instagram.com/ri.projects">Instagram @ri.projects</a> · <a href="https://github.com/OmarHawash-Ri">GitHub @OmarHawash-Ri</a></p>
+  <p>Made by Ri (Omar). Free to use. The source is public under the <a href="https://github.com/OmarHawash-Ri/Ri-files/blob/main/LICENSE">Ri Files License</a>: build on it and name who made it, but do not copy its parts into other projects, sell it or train AI on it.</p>
+  <p>Credits: glass optics from <a href="https://github.com/al1h3n/liquid-rust">liquid-rust</a> by al1h3n, design tokens from <a href="https://github.com/gelenmedya/rustyfiles">rustyfiles</a>, font IBM Plex Sans (<a href="fonts/IBM-Plex-LICENSE.txt">OFL</a>).</p>
+</div></footer>
+
+<dialog aria-label="Screenshot"><img alt=""></dialog>
+<script>
+document.querySelectorAll('[data-f]').forEach(a=>a.href='https://github.com/OmarHawash-Ri/Ri-files/releases/download/v0.7.1/'+a.dataset.f);
+const d=document.querySelector('dialog');
+document.querySelectorAll('.shot').forEach(b=>b.onclick=()=>{const i=b.firstElementChild,z=d.firstElementChild;z.src=i.src;z.alt=i.alt;d.showModal()});
+d.onclick=()=>d.close();
+const h=document.getElementById('heroShot');
+addEventListener('scroll',()=>h.style.setProperty('--tilt',Math.max(0,9-scrollY/45)+'deg'),{passive:true});
+</script>
+</body>
+</html>
