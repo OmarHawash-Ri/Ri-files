@@ -75,7 +75,7 @@ dialog img{max-height:92vh;border-radius:12px}
 .card ul{padding-left:18px}
 .tag{display:inline-block;font-size:12.5px;padding:2px 10px;border-radius:99px;margin-bottom:12px;border:1px solid}
 .ok{color:var(--green)}.exp{color:var(--orange)}
-.dl{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:34px}
+.dl{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:34px}
 .dl .card{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .dl .btn{width:100%;text-align:center;font-size:15px}
 .dl .btn:not(.main){background:transparent}
@@ -106,10 +106,10 @@ footer p{margin-top:8px}
   <h1>Your files, <em>before you blink.</em></h1>
   <p class="lead">Ri Files is a native file manager written in Rust. One 19 MB program with no web engine inside, built so big folders never freeze the window.</p>
   <div class="cta">
-    <a class="btn main" href="#download">Download 0.7.1</a>
+    <a class="btn main" href="#download">Download 0.7.2</a>
     <a class="btn" href="#video">Watch it run</a>
   </div>
-  <p class="note">Free to use · Linux · Windows and macOS are experimental</p>
+  <p class="note">Free to use · Linux · Windows and Mac downloads are experimental</p>
   <div class="stage"><img id="heroShot" src="screenshots/01-startup-glass.webp" width="1280" height="780" alt="Ri Files showing a home folder with a sidebar folder tree and coloured folders"></div>
 </header>
 
@@ -144,6 +144,15 @@ footer p{margin-top:8px}
   <h2>60 seconds of the real app</h2>
   <p class="sub">Recorded from Ri Files itself, on demo files. A disk image stands in for the USB stick.</p>
   <video controls preload="none" poster="screenshots/10-100k-files.webp"><source src="video/ri-files.mp4" type="video/mp4"></video>
+</section>
+
+<section id="welcome" class="wrap">
+  <h2>New in 0.7.2: a welcome</h2>
+  <p class="sub">On first start Ri Files says hello in your computer's language, asks your name, suggests a look and gives a five-stop tour. You can skip it on every screen.</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-top:30px">
+    <figure><button class="shot"><img loading="lazy" src="screenshots/welcome-hello.webp" width="1280" height="780" alt="Welcome screen saying Hello"></button><figcaption><b>Hello</b> in your language</figcaption></figure>
+    <figure><button class="shot"><img loading="lazy" src="screenshots/welcome-look.webp" width="1280" height="780" alt="Six looks to choose from"></button><figcaption><b>Pick your look</b></figcaption></figure>
+  </div>
 </section>
 
 <section id="tour" class="wrap">
@@ -181,23 +190,25 @@ footer p{margin-top:8px}
   <h2>Where and how it was tested</h2>
   <p class="sub">Ri Files is developed and timed on an Intel i7-1165G7 laptop with 16 GB of memory, running Ubuntu 26.10 with KDE Plasma on Wayland. No graphics card is needed: apps on it draw on the processor's built-in Intel Iris Xe graphics by default.</p>
   <div class="tests">
-    <div class="card"><span class="tag ok">Tested</span><h3>64 engine tests</h3><p>Copy, move, delete, undo, trash, archives, batch rename, search and listing 100,000 files. Several exist because they once caught a way to lose a file.</p></div>
-    <div class="card"><span class="tag ok">Tested</span><h3>46-step self-test of the real app</h3><p>The running program is driven like a user would use it, in a scratch folder, and the files on disk are checked after each step. All 46 pass.</p></div>
+    <div class="card"><span class="tag ok">Tested</span><h3>67 engine tests</h3><p>Copy, move, delete, undo, trash, archives, batch rename, search and listing 100,000 files. Several exist because they once caught a way to lose a file.</p></div>
+    <div class="card"><span class="tag ok">Tested</span><h3>59-step self-test of the real app</h3><p>The running program is driven like a user would use it, in a scratch folder, and the files on disk are checked after each step. All 59 pass.</p></div>
     <div class="card"><span class="tag ok">Built and tested on GitHub</span><h3>Linux, x86_64 and ARM64</h3><p>Every release runs the engine tests on Ubuntu 22.04 and builds the packages there, so they need glibc 2.35 or newer.</p></div>
-    <div class="card"><span class="tag exp">Experimental</span><h3>Windows and macOS</h3><p>Both build on GitHub. The Windows setup is also installed there automatically. That test machine has no graphics driver, so the app closed on opening: it needs OpenGL 2.0. On GitHub's Mac, a virtual machine, the app opened and listed a folder. Neither app has been tried on a real PC or Mac yet.</p></div>
+    <div class="card"><span class="tag exp">Experimental</span><h3>Windows and macOS</h3><p>Both build on GitHub. The Windows setup is also installed there automatically. That test machine has no graphics driver, so the app closed on opening: it needs OpenGL 2.0. On GitHub's Mac, a virtual machine, version 0.7.1 opened and listed a folder. Neither app has been tried on a real PC or Mac yet.</p></div>
   </div>
 </section>
 
 <section id="download" class="wrap">
-  <h2>Download 0.7.1</h2>
-  <p class="sub">Checksums are in <a href="https://github.com/OmarHawash-Ri/Ri-files/releases/download/v0.7.1/SHA256SUMS">SHA256SUMS</a>.</p>
+  <h2>Download 0.7.2</h2>
+  <p class="sub">Checksums are in <a href="https://github.com/OmarHawash-Ri/Ri-files/releases/download/v0.7.2/SHA256SUMS">SHA256SUMS</a>.</p>
   <div class="dl">
     <div class="card"><h3>Debian, Ubuntu</h3><p>.deb package</p>
-      <a class="btn main" data-f="ri-files_0.7.1_amd64.deb">64-bit PC, 6.8 MB</a><a class="btn" data-f="ri-files_0.7.1_arm64.deb">ARM64, 6.2 MB</a></div>
+      <a class="btn main" data-f="ri-files_0.7.2_amd64.deb">64-bit PC, 6.8 MB</a><a class="btn" data-f="ri-files_0.7.2_arm64.deb">ARM64, 6.3 MB</a></div>
     <div class="card"><h3>Any other Linux</h3><p>Unpack, then run ./install.sh</p>
-      <a class="btn" data-f="ri-files-0.7.1-linux-x86_64.tar.gz">64-bit PC, 8.9 MB</a><a class="btn" data-f="ri-files-0.7.1-linux-aarch64.tar.gz">ARM64, 8.3 MB</a></div>
-    <div class="card"><h3>Windows</h3><p>Experimental. Some features are missing.</p>
-      <a class="btn" data-f="Ri-Files-0.7.1-setup.exe">Setup .exe, 4.9 MB</a><a class="btn" data-f="ri-files-0.7.1-windows-x86_64.zip">Zip, 6.8 MB</a></div>
+      <a class="btn" data-f="ri-files-0.7.2-linux-x86_64.tar.gz">64-bit PC, 9.0 MB</a><a class="btn" data-f="ri-files-0.7.2-linux-aarch64.tar.gz">ARM64, 8.3 MB</a></div>
+    <div class="card"><h3>Windows</h3><p>Experimental. Some features are missing. If Windows warns you, choose More info, then Run anyway.</p>
+      <a class="btn" data-f="Ri-Files-0.7.2-setup.exe">Setup .exe, 5.0 MB</a><a class="btn" data-f="ri-files-0.7.2-windows-x86_64.zip">Zip, 6.9 MB</a></div>
+    <div class="card"><h3>Mac</h3><p>Experimental. Apple Silicon and Intel. Drag Ri Files to Applications. It isn't signed by Apple, so the first time open System Settings, Privacy &amp; Security, Open Anyway.</p>
+      <a class="btn" data-f="Ri-Files-0.7.2-macos.dmg">.dmg, 14.9 MB</a></div>
   </div>
   <p class="sub">Or build it yourself (needs Rust):</p>
 <pre>git clone https://github.com/OmarHawash-Ri/Ri-files.git
@@ -214,7 +225,7 @@ cd Ri-files
 
 <dialog aria-label="Screenshot"><img alt=""></dialog>
 <script>
-document.querySelectorAll('[data-f]').forEach(a=>a.href='https://github.com/OmarHawash-Ri/Ri-files/releases/download/v0.7.1/'+a.dataset.f);
+document.querySelectorAll('[data-f]').forEach(a=>a.href='https://github.com/OmarHawash-Ri/Ri-files/releases/download/v0.7.2/'+a.dataset.f);
 const d=document.querySelector('dialog');
 document.querySelectorAll('.shot').forEach(b=>b.onclick=()=>{const i=b.firstElementChild,z=d.firstElementChild;z.src=i.src;z.alt=i.alt;d.showModal()});
 d.onclick=()=>d.close();
