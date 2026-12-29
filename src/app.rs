@@ -106,10 +106,12 @@ pub struct App {
     last_save: Instant,
     last_title: String,
     pub status_cache: HashMap<usize, (u64, String)>,
-    ctx: Context,
+    pub ctx: Context,
     shots: Option<Shots>,
     pub demo: Option<crate::demo::Demo>,
     pub selftest: Option<crate::selftest::SelfTest>,
+    /// Input the self-test wants delivered on the next frame.
+    pub selftest_input: Option<Vec<egui::Event>>,
     pub new_action: (String, String),
     pub debug_menu: u8,
     pub rename: Option<RenameSt>,
@@ -139,6 +141,7 @@ pub struct App {
     pub kde_devices: Vec<crate::extras::KdeDevice>,
     kde_rx: Option<Receiver<Vec<crate::extras::KdeDevice>>>,
     pub bg_tex: Option<(String, Option<egui::TextureHandle>)>,
+    pub welcome: Option<crate::welcome::Welcome>,
 }
 
 /// Debug harness: `RI_SHOTS=/dir` makes the app drive itself through several states and save screenshots of its own window.
@@ -196,10 +199,14 @@ impl App {
             kde_devices: vec![],
             kde_rx: Some(krx),
             bg_tex: None,
+            welcome: None,
+            selftest_input: std::env::var_os("RI_SELFTEST").map(|_| vec![]),
             selftest: if std::env::var_os("RI_SELFTEST").is_some() { Some(crate::selftest::SelfTest::new()) } else { None },
             demo: crate::demo::Demo::from_env(start.clone()),
             shots: std::env::var_os("RI_SHOTS").map(|d| Shots { dir: PathBuf::from(d), root: start.clone().unwrap_or_default(), step: 0, wait: 0, asked: false, done: Arc::new(std::sync::atomic::AtomicBool::new(false)) }),
         };
+        let harness = ["RI_SELFTEST", "RI_SHOTS", "RI_DEMO", "RI_BENCH"].iter().any(|v| std::env::var_os(v).is_some());
+        if !app.cfg.welcome_done && !harness { app.welcome = Some(crate::welcome::Welcome::new(&app.cfg)); }
         if app.cfg.split && app.cfg.pane_layout == "single" { app.cfg.pane_layout = "two_cols".into(); }
         let vis = app.visible_panes();
         for pi in 0..vis { for ti in 0..app.panes[pi].tabs.len() { let (n, c) = (app.notify.clone(), &app.cfg); app.panes[pi].tabs[ti].reload(&n, c); } }
@@ -756,6 +763,7 @@ impl App {
             Cmd::Settings => self.dialog = Some(Dialog::Settings),
             Cmd::Shortcuts => self.dialog = Some(Dialog::Shortcuts),
             Cmd::About => self.dialog = Some(Dialog::About),
+            Cmd::Welcome => { self.dialog = None; self.ql = None; self.welcome = Some(crate::welcome::Welcome::new(&self.cfg)); }
             Cmd::StartSearch => { let d = self.panes[self.focus].tab().path.clone(); if !is_trash(&d) { self.dialog = Some(Dialog::Search { text: String::new(), content: false, regex: false, category: String::new(), recursive: true }); } }
             Cmd::CloseSearch => { let c = &self.cfg; self.panes[self.focus].tab_mut().reload(&n, c); }
             Cmd::QuickLook => { if self.ql.is_some() { self.ql = None; } else if let Some(e) = self.panes[self.focus].tab().cursor_entry().cloned() { if !e.is_dir { self.open_ql(e.path); } } }
@@ -1145,6 +1153,15 @@ const STEPS: &[Step] = &[
     ("44-light-glass", |a| { a.dialog = None; a.cfg.theme = "light".into(); a.cfg.bg_mix = "ocean".into(); a.theme_dirty = true; }),
     ("45-custom-mix", |a| { a.cfg.theme = "dark".into(); a.cfg.bg_mix = "custom".into(); a.cfg.accent = [20, 170, 190]; a.theme_dirty = true; a.exec(Cmd::SetView(ViewMode::Details)); }),
     ("46-forest-flat", |a| { a.cfg.glass = false; a.cfg.bg_mix = "forest".into(); a.cfg.accent = [214, 158, 12]; a.theme_dirty = true; a.exec(Cmd::SetView(ViewMode::Grid)); }),
+    ("50-welcome-hello", |a| { a.ql = None; a.dialog = None; let r = root(a); a.exec(Cmd::Go(r)); a.exec(Cmd::Welcome); if let Some(w) = &mut a.welcome { w.show_step(crate::welcome::Step::Hello); } }),
+    ("51-welcome-you", |a| { if let Some(w) = &mut a.welcome { w.show_step(crate::welcome::Step::You); } }),
+    ("52-welcome-theme", |a| { if let Some(w) = &mut a.welcome { w.show_step(crate::welcome::Step::Theme); } }),
+    ("53-welcome-begin", |a| { if let Some(w) = &mut a.welcome { w.show_step(crate::welcome::Step::Begin); } }),
+    ("54-tour-1", |a| { a.show_sidebar = true; if let Some(w) = &mut a.welcome { w.show_step(crate::welcome::Step::Tour(0)); } }),
+    ("55-tour-2", |a| { if let Some(w) = &mut a.welcome { w.show_step(crate::welcome::Step::Tour(1)); } }),
+    ("56-tour-3", |a| { if let Some(w) = &mut a.welcome { w.show_step(crate::welcome::Step::Tour(2)); } }),
+    ("57-tour-4", |a| { if let Some(w) = &mut a.welcome { w.show_step(crate::welcome::Step::Tour(3)); } }),
+    ("58-tour-5", |a| { if let Some(w) = &mut a.welcome { w.show_step(crate::welcome::Step::Tour(4)); } }),
     ("47-glass-quicklook", |a| { a.cfg.glass = true; a.cfg.bg_mix = "aurora".into(); a.cfg.accent = [255, 106, 26]; a.theme_dirty = true; a.exec(Cmd::SetView(ViewMode::Details)); let t = a.tab(); if let Some(vi) = t.view.iter().position(|&k| t.entries[k].name == "deck.pptx") { t.select_only(vi); } a.exec(Cmd::QuickLook); }),
 ];
 
@@ -1202,12 +1219,22 @@ impl eframe::App for App {
         crate::demo::drive(self, &ctx);
         self.drive_selftest(&ctx);
         self.poll(&ctx);
-        self.keys(&ctx);
+        if self.welcome.is_none() { self.keys(&ctx); }
         crate::chrome::layout(self, ui);
         self.show_dialog(&ctx);
         crate::chrome::overlays(self, &ctx);
+        crate::welcome::show(self, &ctx);
         let cmds = std::mem::take(&mut self.cmds);
         for c in cmds { self.exec(c); }
+    }
+
+    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw: &mut egui::RawInput) {
+        if let Some(q) = &mut self.selftest_input { raw.events.append(q); }
+        // during the welcome, Tab must not move focus to the buttons hidden underneath, and dropped files are ignored
+        if self.welcome.is_some() {
+            raw.events.retain(|e| !matches!(e, egui::Event::Key { key: Key::Tab, .. }));
+            raw.dropped_files.clear();
+        }
     }
 
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] { [0.0, 0.0, 0.0, 0.0] }

@@ -37,8 +37,10 @@ mod theme;
 mod themeicons;
 mod thumbs;
 mod trash;
+mod update;
 mod tree;
 mod views;
+mod welcome;
 #[cfg(test)]
 mod tests;
 

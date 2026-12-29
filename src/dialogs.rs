@@ -470,7 +470,7 @@ impl App {
                     ui.label(format!("Version {}", env!("CARGO_PKG_VERSION")));
                     ui.label("A fast, light file manager for Linux. Native Rust, no web engine.");
                     ui.label(RichText::new("Made by Ri (Omar)").semi());
-                    ui.hyperlink_to("github.com/OmarHawash-Ri", "https://github.com/OmarHawash-Ri");
+                    if ui.link("github.com/OmarHawash-Ri").clicked() { let _ = crate::apps::open_default(std::path::Path::new("https://github.com/OmarHawash-Ri")); }
                     ui.label(RichText::new("Free to use and to build on with credit. Ri Files License, see LICENSE.").color(self.pal.muted));
                     ui.label(RichText::new(format!("Running on {}", crate::distro::get().line())).color(self.pal.muted));
                     ui.label(RichText::new("Config: ~/.config/ri-files/config.json").color(self.pal.muted));
@@ -682,6 +682,26 @@ impl App {
                 ui.add_space(8.0);
                 ui.horizontal(|ui| { ui.label("UI scale"); if ui.add(egui::Slider::new(&mut self.cfg.ui_scale, 0.8..=1.6).step_by(0.05)).drag_stopped() { theme_changed = true; } });
                 ui.horizontal(|ui| { ui.label("Grid icon size"); changed |= ui.add(egui::Slider::new(&mut self.cfg.icon_size, 48.0..=192.0)).changed(); });
+                if ui.button("Show the welcome and tour again").clicked() { self.cmds.push(Cmd::Welcome); }
+                ui.add_space(8.0);
+                ui.label(RichText::new("Updates").semi());
+                ui.horizontal(|ui| {
+                    ui.label(format!("Ri Files {}", crate::update::VERSION));
+                    let state = crate::update::state();
+                    if ui.add_enabled(state != crate::update::State::Checking, egui::Button::new("Check for updates")).clicked() { crate::update::check(ui.ctx().clone()); }
+                });
+                match crate::update::state() {
+                    crate::update::State::Idle => {}
+                    crate::update::State::Checking => { ui.label(RichText::new("Checking…").color(muted)); }
+                    crate::update::State::Latest => { ui.label(RichText::new("You have the newest version.").color(muted)); }
+                    crate::update::State::Failed(why) => { ui.label(RichText::new(why).color(muted)); }
+                    crate::update::State::Newer(v) => {
+                        ui.horizontal(|ui| {
+                            ui.label(format!("Version {v} is out."));
+                            if ui.button("Open the download page").clicked() { let _ = crate::apps::open_default(std::path::Path::new(crate::update::PAGE)); }
+                        });
+                    }
+                }
                 ui.add_space(8.0);
                 ui.label(RichText::new("Layout").semi());
                 ui.label(RichText::new("Details columns").color(muted));
@@ -905,6 +925,7 @@ impl App {
         a(&mut v, "Keyboard shortcuts", "", Cmd::Shortcuts);
         a(&mut v, "New window", "Ctrl+N", Cmd::NewWindow);
         a(&mut v, "About", "", Cmd::About);
+    a(&mut v, "Show the welcome and tour", "", Cmd::Welcome);
         for n in self.cfg.sessions.keys() { a(&mut v, &format!("Open session: {n}"), "", Cmd::OpenSession(n.clone())); }
         for (i, n) in icons::TAG_NAMES.iter().enumerate() { a(&mut v, &format!("Show tagged: {n}"), "", Cmd::FilterTag(i as u8)); }
         if let Some(h) = dirs::home_dir() { a(&mut v, "Go to Home", "", Cmd::Go(h)); }

@@ -83,7 +83,15 @@ pub struct Config {
     pub sidebar_order: Vec<String>,
     /// "compact", "normal", "comfortable".
     pub sidebar_density: String,
+    /// False until the first-run welcome is finished or skipped. A settings file from before it existed counts as done.
+    #[serde(default = "yes")]
+    pub welcome_done: bool,
+    pub user_name: String,
+    /// A key from the welcome's "what kind of person are you", or empty.
+    pub user_kind: String,
 }
+
+fn yes() -> bool { true }
 
 impl Default for Config {
     fn default() -> Self {
@@ -104,6 +112,9 @@ impl Default for Config {
             bg_image_opacity: 0.35,
             sidebar_order: vec!["pinned".into(), "drives".into(), "bookmarks".into(), "network".into(), "cloud".into(), "tags".into(), "trash".into()],
             sidebar_density: "normal".into(),
+            welcome_done: false,
+            user_name: String::new(),
+            user_kind: String::new(),
         }
     }
 }

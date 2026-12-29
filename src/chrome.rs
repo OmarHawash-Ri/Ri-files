@@ -38,6 +38,7 @@ pub fn layout(app: &mut App, ui: &mut Ui) {
             if app.pal.glass { crate::glass::panel(ui.painter(), ui.max_rect().expand2(vec2(2.0, 0.0)), 10.0, &app.pal, app.pal.surface); }
             sidebar(app, ui)
         });
+        crate::welcome::mark(&ctx, crate::welcome::PLACES, r.response.rect);
         let w = r.response.rect.width();
         if (w - app.cfg.sidebar_w).abs() > 1.0 { app.cfg.sidebar_w = w; app.cfg_dirty = true; }
     }
@@ -217,6 +218,7 @@ fn titlebar(app: &mut App, ui: &mut Ui, maximized: bool) {
         // narrow window: search collapses to a magnifier button beside the window controls
         let br = Rect::from_min_max(pos2(right_edge - 32.0, rect.top() + 4.0), pos2(right_edge, rect.bottom() - 4.0));
         let mut b = ui.new_child(egui::UiBuilder::new().max_rect(br).layout(Layout::left_to_right(Align::Center)));
+        crate::welcome::mark(&ctx, crate::welcome::SEARCH, br);
         if icon_btn(&mut b, Ic::Search, "Search or run a command (Ctrl+K)", true, false, &pal) { app.cmds.push(Cmd::Palette); }
         right_edge -= 36.0;
     }
@@ -236,6 +238,7 @@ fn titlebar(app: &mut App, ui: &mut Ui, maximized: bool) {
         tab_strip(app, &mut left, 0, tabs_w.max(160.0));    }
     if show_pill {
         let pr = Rect::from_center_size(pos2(rect.center().x, rect.center().y), vec2(pill_w, 28.0));
+        crate::welcome::mark(&ctx, crate::welcome::SEARCH, pr);
         let resp = ui.interact(pr, egui::Id::new("palette-pill"), Sense::click());
         ui.painter().rect_filled(pr, theme::RADIUS, if resp.hovered() { pal.hover } else { pal.surface });
         icons::paint(ui.painter(), Rect::from_center_size(pr.left_center() + vec2(16.0, 0.0), vec2(13.0, 13.0)), Ic::Search, pal.faint);
@@ -338,6 +341,7 @@ fn pane_ui(app: &mut App, ui: &mut Ui, pi: usize) {
         ui.add_space(6.0);
         let filter_w = if rect.width() > 760.0 { 190.0 } else { 120.0 };
         let pill_w = (ui.available_width() - filter_w - 44.0).max(100.0);
+        crate::welcome::mark(ui.ctx(), crate::welcome::PATH, Rect::from_min_size(pos2(ui.cursor().left(), ui.max_rect().top() + 2.0), vec2(pill_w, 32.0)));
         breadcrumb(ui, tab, pill_w, pi, &pal, cmds);
         ui.add_space(4.0);
         Frame::new().fill(pal.surface).corner_radius(theme::RADIUS).inner_margin(Margin::symmetric(10, 0)).show(ui, |ui| {
@@ -362,6 +366,7 @@ fn pane_ui(app: &mut App, ui: &mut Ui, pi: usize) {
     c.set_clip_rect(card);
     if focused || !flags.split {
         let bar = Rect::from_min_size(card.min + vec2(8.0, 6.0), vec2(card.width() - 16.0, 36.0));
+        crate::welcome::mark(c.ctx(), crate::welcome::ACTIONS, bar);
         c.scope_builder(egui::UiBuilder::new().max_rect(bar).layout(Layout::left_to_right(Align::Center)), |ui| action_row(ui, tab, &pal, cmds, &flags, cfg));
     }
     c.add_space(8.0);
@@ -377,6 +382,7 @@ fn pane_ui(app: &mut App, ui: &mut Ui, pi: usize) {
     }
     if tab.loading && tab.entries.is_empty() { c.ctx().request_repaint_after(std::time::Duration::from_millis(60)); }
     let area = c.available_rect_before_wrap();
+    crate::welcome::mark(c.ctx(), crate::welcome::FILES, area);
     let mut vui = c.new_child(egui::UiBuilder::new().max_rect(area.shrink2(vec2(6.0, 0.0))).layout(Layout::top_down(Align::Min)));
     vui.set_clip_rect(area);
     let can_paste = clip.is_some() || true;

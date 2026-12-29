@@ -54,25 +54,27 @@ jobs:
           name: ri-files-windows
           path: dist/*
   macos:
-    # Experimental and not part of releases yet: the macOS build has never been compiled outside this job.
+    # Experimental: never tried on a real Mac. One universal app (Apple Silicon and Intel) in a .dmg.
     runs-on: macos-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "aarch64-apple-darwin,x86_64-apple-darwin" }
       - uses: Swatinem/rust-cache@v2
-      - run: cargo build --release
+      - run: packaging/build-mac.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: ri-files-macos-experimental
-          path: target/release/ri-files
+          name: ri-files-macos
+          path: dist/packages/*.dmg
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, windows]
+    needs: [linux, windows, macos]
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
       - uses: actions/download-artifact@v4
-        with: { path: packages, merge-multiple: true, pattern: "ri-files-[lw]*" }
+        with: { path: packages, merge-multiple: true, pattern: "ri-files-[lwm]*" }
+      # each build wrote its own list, so make one that covers every download
+      - run: cd packages && rm -f SHA256SUMS && sha256sum * > SHA256SUMS
       - uses: softprops/action-gh-release@v2
         with: { files: packages/*, generate_release_notes: true }

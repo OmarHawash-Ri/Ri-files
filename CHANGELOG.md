@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.2
+- A welcome on first start: hello in your system's language, your name and what you do, a suggested look, then a
+  five-stop tour. Skip is on every screen. People who already use Ri Files do not see it; Settings can show it again.
+- Settings has "Check for updates".
+- The GitHub link in About opens now.
+- Mac: a .dmg download (experimental, never tried on a real Mac).
+
 ## 0.7.1
 - Windows: a setup installer, and the Ri Files icon inside the .exe.
 

@@ -71,7 +71,7 @@ Optional: `7z` (7z/rar/iso archives), `ffmpeg` (video thumbnails), `pdftoppm` (P
 
 **Downloads / packages:** tagged releases attach a portable `ri-files-<version>-linux-<arch>.tar.gz` (run `./install.sh` inside) and a `.deb`
 (`sudo apt install ./ri-files_<version>_amd64.deb`) for x86_64 and ARM64, built on Ubuntu 22.04 so they run on most current distros.
-Windows (experimental) gets a setup `.exe` and a zip. Build the Linux packages yourself with `packaging/build-packages.sh`. On any other distro (Fedora, Arch, openSUSE, NixOS…) use the tarball or `./install.sh` (builds from source).
+Windows (experimental) gets a setup `.exe` and a zip. Mac (experimental) gets a `.dmg` for Apple Silicon and Intel; it is not signed with an Apple developer ID, so the first time open it with *System Settings → Privacy & Security → Open Anyway*. Build the Linux packages yourself with `packaging/build-packages.sh`. On any other distro (Fedora, Arch, openSUSE, NixOS…) use the tarball or `./install.sh` (builds from source).
 
 **Platforms:** Linux (Wayland and X11) is built and tested. **Windows and macOS are experimental:** they build on GitHub, but have not been
 tested on real machines yet, so expect them to be rough. Missing on Windows for now: restoring from the Recycle Bin, drag-out to other apps,

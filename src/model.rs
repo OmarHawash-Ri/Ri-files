@@ -83,7 +83,7 @@ pub enum Cmd {
     SetTag(Vec<PathBuf>, Option<u8>),
     FilterTag(u8),
     Undo, Redo,
-    Palette, Settings, Shortcuts, About,
+    Palette, Settings, Shortcuts, About, Welcome,
     StartSearch,
     CloseSearch,
     QuickLook,

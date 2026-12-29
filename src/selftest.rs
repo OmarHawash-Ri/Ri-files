@@ -2,7 +2,7 @@
 // Ri Files, made by Ri (Omar) - https://github.com/OmarHawash-Ri - Copyright (c) 2026. See LICENSE: free to use and build on with credit; copying parts into other projects or AI training is not allowed. [ri-files:OmarHawash-Ri:7f3a91c2]
 //! End-to-end self-test: `RI_SELFTEST=1 ri-files` drives the real app through user-level operations and checks the file system.
 use crate::{app::App, jobs::Conflict, model::*};
-use eframe::egui::Context;
+use eframe::egui::{Context, Event, Key, Modifiers, PointerButton};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -36,6 +36,19 @@ fn sel(a: &mut App, d: &Path, names: &[&str]) {
 fn ex(p: &Path) -> bool { fs::symlink_metadata(p).is_ok() }
 fn req(c: bool, m: &str) -> Result<(), String> { if c { Ok(()) } else { Err(m.to_string()) } }
 fn names(a: &App) -> Vec<String> { let t = a.panes[a.focus].tab(); t.view.iter().map(|&i| t.entries[i].name.clone()).collect() }
+
+fn key(a: &mut App, key: Key) {
+    let Some(st) = &mut a.selftest_input else { return };
+    for pressed in [true, false] { st.push(Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: Modifiers::NONE }); }
+}
+/// Clicks the welcome's Skip button (bottom right of the window).
+fn click_skip(a: &mut App) {
+    let pos = a.ctx.content_rect().right_bottom() - eframe::egui::vec2(56.0, 29.0);
+    let Some(q) = &mut a.selftest_input else { return };
+    q.push(Event::PointerMoved(pos));
+    for pressed in [true, false] { q.push(Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE }); }
+}
+fn at(a: &App, s: crate::welcome::Step) -> Result<(), String> { let got = a.welcome.as_ref().map(|w| w.step()); req(got == Some(s), &format!("on {got:?}")) }
 
 const STEPS: &[(&str, Act, Chk)] = &[
     ("navigate to test folder", |a, d| a.exec(Cmd::Go(d.to_path_buf())), |a, d| { req(a.panes[0].tab().path == d, "path")?; req(names(a).contains(&"a.txt".to_string()), "a.txt listed") }),
@@ -84,6 +97,19 @@ const STEPS: &[(&str, Act, Chk)] = &[
     ("arrow up from a selection without cursor", |a, d| { let m = d.join("many"); let t = a.panes[0].tab_mut(); t.cursor = None; t.selected = [m.join("f100.txt")].into_iter().collect(); t.move_cursor(-1, false, false); }, |a, d| { let t = a.panes[0].tab(); req(t.selected.len() == 1 && t.selected.contains(&d.join("many/f099.txt")), &format!("{:?}", t.selected)) }),
     ("cursor stays on its file when the order changes", |a, d| { let m = d.join("many"); let i = { let t = a.panes[0].tab(); t.view.iter().position(|&k| t.entries[k].path == m.join("f010.txt")).unwrap() }; a.panes[0].tab_mut().select_only(i); a.exec(Cmd::ToggleSortDir); }, |a, d| { let t = a.panes[0].tab(); req(t.cursor_entry().map(|e| e.path.clone()) == Some(d.join("many/f010.txt")), &format!("{:?}", t.cursor_entry().map(|e| e.name.clone()))) }),
     ("cursor stays on its file when the folder changes", |a, d| { let m = d.join("many"); let _ = fs::write(m.join("000-new.txt"), "x"); let _ = fs::write(m.join("zzz-new.txt"), "x"); a.reload_all(); }, |a, d| { let t = a.panes[0].tab(); req(t.cursor_entry().map(|e| e.path.clone()) == Some(d.join("many/f010.txt")), &format!("{:?}", t.cursor_entry().map(|e| e.name.clone()))) }),
+    ("welcome: opens", |a, d| { a.exec(Cmd::Go(d.to_path_buf())); a.cfg.welcome_done = false; a.cfg.theme = "light".into(); a.exec(Cmd::Welcome); }, |a, _| at(a, crate::welcome::Step::Hello)),
+    ("welcome: Delete does not reach the files behind it", |a, d| { sel(a, d, &["b.txt"]); key(a, Key::Delete); }, |_, d| req(ex(&d.join("b.txt")), "b.txt still there")),
+    ("welcome: hello -> name", |a, _| key(a, Key::Enter), |a, _| at(a, crate::welcome::Step::You)),
+    ("welcome: name -> theme, suggestion applied", |a, _| key(a, Key::Enter), |a, _| { at(a, crate::welcome::Step::Theme)?; req(a.cfg.theme == "dark", "suggested look on") }),
+    ("welcome: theme -> begin", |a, _| key(a, Key::Enter), |a, _| at(a, crate::welcome::Step::Begin)),
+    ("welcome: begin -> tour", |a, _| key(a, Key::Enter), |a, _| at(a, crate::welcome::Step::Tour(0))),
+    ("tour: 2", |a, _| key(a, Key::Enter), |a, _| at(a, crate::welcome::Step::Tour(1))),
+    ("tour: 3", |a, _| key(a, Key::Enter), |a, _| at(a, crate::welcome::Step::Tour(2))),
+    ("tour: 4", |a, _| key(a, Key::Enter), |a, _| at(a, crate::welcome::Step::Tour(3))),
+    ("tour: 5", |a, _| key(a, Key::Enter), |a, _| at(a, crate::welcome::Step::Tour(4))),
+    ("tour: done closes and remembers", |a, _| key(a, Key::Enter), |a, _| req(a.welcome.is_none() && a.cfg.welcome_done && a.cfg.theme == "dark", "finished")),
+    ("welcome: Skip button ends it and keeps the old look", |a, _| { a.cfg.welcome_done = false; a.cfg.theme = "light".into(); a.exec(Cmd::Welcome); }, |a, _| at(a, crate::welcome::Step::Hello)),
+    ("welcome: click Skip", |a, _| click_skip(a), |a, _| req(a.welcome.is_none() && a.cfg.welcome_done && a.cfg.theme == "light", "skipped")),
 ];
 
 impl App {
