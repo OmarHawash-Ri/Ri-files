@@ -1,0 +1,11 @@
+# Ri Files
+
+> A fast, lightweight, native file manager written in Rust. Made by Omar Hawash (Ri).
+
+Latest version at the time of writing: 0.8.0
+Platforms and files: Linux .deb, .rpm, .pkg.tar.zst (Arch), .tar.gz for x86_64 and arm64; Windows .exe and .zip (experimental); macOS .dmg (experimental)
+
+- Website: https://omarhawash-ri.github.io/Ri-files/
+- Download (always the newest): https://github.com/OmarHawash-Ri/Ri-files/releases/latest
+- Source and documentation: https://github.com/OmarHawash-Ri/Ri-files
+- More projects by the same author: https://omarh.pages.dev/projects/
